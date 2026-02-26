@@ -2,16 +2,15 @@ import {
   Box,
   TextField,
   Button,
-  Paper,
   Typography,
-  List,
-  ListItem,
-  ListItemText,
+  IconButton,
 } from "@mui/material";
 import SendIcon from "@mui/icons-material/Send";
+import ArrowBackIosNewIcon from "@mui/icons-material/ArrowBackIosNew";
 import { useState, useEffect } from "react";
 import { Client } from "@stomp/stompjs";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import ChatMessage from "../components/ChatMessage";
 
 function ChatPage() {
   const [stompClient, setStompClient] = useState(null);
@@ -28,6 +27,7 @@ function ChatPage() {
   });
 
   const location = useLocation();
+  const navigate = useNavigate();
   const userName = location.state?.userName || "익명";
 
   useEffect(() => {
@@ -71,117 +71,86 @@ function ChatPage() {
 
   return (
     <Box
+  sx={{
+    display: "flex",
+    flexDirection: "column",
+    height: "85vh",      // 약간 띄워서 데스크탑 앱 느낌
+    maxWidth: "800px",    // PC용은 조금 더 넓게 (500 -> 800)
+    margin: "40px auto",  // 상단 여백 추가
+    boxShadow: "0px 20px 50px rgba(0,0,0,0.15)", // 더 깊은 그림자
+    borderRadius: "20px",
+    overflow: "hidden",
+    bgcolor: "#ffffff",   // 메인 바디는 화이트
+    border: "1px solid #e0e0e0" // 테두리 추가
+  }}
+>
+  {/* 헤더 영역 - 좀 더 세련된 다크 블루나 화이트 추천 */}
+  <Box
+    sx={{
+      p: "20px 24px",
+      bgcolor: "#ffffff", // 화이트 헤더
+      color: "#333",      // 어두운 텍스트
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "space-between", 
+      borderBottom: "1px solid #f0f0f0",
+      position: "relative",
+    }}
+  >
+    {/* 버튼과 제목 배치는 유지하되 색상만 변경 */}
+    <IconButton onClick={() => navigate(-1)} size="small" sx={{ color: "#1976d2" }}>
+      <ArrowBackIosNewIcon fontSize="small" />
+    </IconButton>
+    <Typography variant="h6" fontWeight="800" sx={{ letterSpacing: "-0.5px" }}>
+      Chat Room
+    </Typography>
+    <Box sx={{ width: 40 }} /> {/* 밸런스를 위한 빈 박스 */}
+  </Box>
+
+  {/* 메시지 영역 */}
+  <ChatMessage receivedMessages={receivedMessages} userId={userId} />
+
+  {/* 입력 영역 - 그림자 및 플로팅 느낌 */}
+  <Box
+    sx={{
+      p: 3,
+      bgcolor: "#ffffff",
+      borderTop: "1px solid #f0f0f0",
+      display: "flex",
+      alignItems: "center",
+      gap: 2,
+    }}
+  >
+    <TextField
+      fullWidth
+      placeholder="Type a message..."
+      variant="standard" // PC용은 스탠다드가 깔끔함
+      InputProps={{ disableUnderline: true }} // 밑줄 제거
+      value={inputMessage}
+      onChange={(e) => setInputMessage(e.target.value)}
+      onKeyPress={(e) => e.key === "Enter" && sendMessage()}
       sx={{
-        display: "flex",
-        flexDirection: "column",
-        height: "90vh",
-        maxWidth: "500px",
-        margin: "20px auto",
-        boxShadow: "0px 10px 30px rgba(0,0,0,0.1)",
-        borderRadius: "16px",
-        overflow: "hidden",
-        bgcolor: "#f0f2f5",
+        bgcolor: "#f4f7f9",
+        borderRadius: "12px",
+        p: "8px 16px",
+      }}
+    />
+    <Button
+      variant="contained"
+      onClick={sendMessage}
+      sx={{
+        minWidth: "50px",
+        height: "50px",
+        borderRadius: "12px",
+        bgcolor: "#1976d2",
+        boxShadow: "0 4px 14px 0 rgba(25,118,210,0.39)",
+        '&:hover': { bgcolor: "#1565c0" }
       }}
     >
-      {/* 헤더 영역 */}
-      <Box
-        sx={{ p: 2, bgcolor: "#1976d2", color: "white", textAlign: "center" }}
-      >
-        <Typography variant="subtitle1" fontWeight="bold">
-          실시간 채팅방
-        </Typography>
-      </Box>
-
-      {/* 메시지 리스트 영역 */}
-      <Box sx={{ flexGrow: 1, overflowY: "auto", p: 3 }}>
-        <List sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-          {receivedMessages.map((message, idx) => {
-            const isMe = message.userId === userId;
-            return (
-              <ListItem
-                key={idx}
-                disablePadding
-                sx={{
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: isMe ? "flex-end" : "flex-start",
-                }}
-              >
-                {/* 닉네임 표시 */}
-                <Typography
-                  variant="caption"
-                  sx={{
-                    mb: 0.5,
-                    mx: 1,
-                    color: "text.secondary",
-                    fontSize: "0.7rem",
-                    fontWeight: 600,
-                  }}
-                >
-                  {message.userName}
-                </Typography>
-
-                {/* 메시지 표시 */}
-                <Paper
-                  elevation={0}
-                  sx={{
-                    p: "10px 16px",
-                    bgcolor: isMe ? "#1976d2" : "white",
-                    color: isMe ? "white" : "black",
-                    borderRadius: isMe
-                      ? "18px 18px 0px 18px"
-                      : "18px 18px 18px 0px",
-                    maxWidth: "80%",
-                    wordBreak: "break-all",
-                  }}
-                >
-                  <Typography variant="body2">{message.content}</Typography>
-                </Paper>
-              </ListItem>
-            );
-          })}
-        </List>
-      </Box>
-
-      {/* 입력 영역 */}
-      <Box
-        sx={{
-          p: 2,
-          bgcolor: "white",
-          display: "flex",
-          alignItems: "center",
-          gap: 1,
-        }}
-      >
-        <TextField
-          fullWidth
-          size="small"
-          placeholder="메시지를 입력하세요..."
-          variant="outlined"
-          value={inputMessage}
-          onChange={(e) => setInputMessage(e.target.value)}
-          onKeyPress={(e) => e.key === "Enter" && sendMessage()} // 엔터키 전송 추가
-          sx={{
-            "& .MuiOutlinedInput-root": {
-              borderRadius: "20px",
-              bgcolor: "#f8f9fa",
-            },
-          }}
-        />
-        <Button
-          variant="contained"
-          onClick={sendMessage}
-          sx={{
-            minWidth: "auto",
-            p: 1,
-            borderRadius: "50%",
-            bgcolor: "#1976d2",
-          }}
-        >
-          <SendIcon />
-        </Button>
-      </Box>
-    </Box>
+      <SendIcon />
+    </Button>
+  </Box>
+</Box>
   );
 }
 
